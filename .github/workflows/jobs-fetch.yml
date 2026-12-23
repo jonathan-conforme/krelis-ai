@@ -1,0 +1,31 @@
+name: Job Radar Fetch
+
+on:
+  schedule:
+    # 07:00 America/Guayaquil (UTC-5) = 12:00 UTC
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_pgsql, simplexml, mbstring, curl
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Run jobs:fetch
+        env:
+          APP_KEY: ${{ secrets.APP_KEY }}
+          DB_CONNECTION: pgsql
+          DB_URL: ${{ secrets.DB_URL }}
+          JOBRADAR_TELEGRAM_TOKEN: ${{ secrets.JOBRADAR_TELEGRAM_TOKEN }}
+          JOBRADAR_TELEGRAM_CHAT_ID: ${{ secrets.JOBRADAR_TELEGRAM_CHAT_ID }}
+          JOBRADAR_MIN_SCORE: ${{ secrets.JOBRADAR_MIN_SCORE }}
+        run: php artisan jobs:fetch --sync
